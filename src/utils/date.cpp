@@ -13,12 +13,17 @@ namespace
 
 namespace date
 {
-    void begin()
+    bool begin()
     {
         configTzTime(timezone_posix, ntpServer1, ntpServer2);
-        getLocalTime(&timeinfo);
-        Serial.printf("%d:%d", timeinfo.tm_hour, timeinfo.tm_min);
-        Serial.print("\nDate started\n");
+        if (getLocalTime(&timeinfo))
+        {
+            Serial.printf("%d:%d", timeinfo.tm_hour, timeinfo.tm_min);
+            Serial.print("\nDate started\n");
+            return true;
+        }
+        Serial.print("\nDate initialization failed\n");
+        return false;
     }
 
     uint8_t get_day_of_the_month()

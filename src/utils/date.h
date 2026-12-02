@@ -11,8 +11,9 @@ namespace date
 {
     /**
      * @brief Initializes time synchronization via NTP and configures the local timezone.
+     * @return True if time synchronization succeeded, false otherwise.
      */
-    void begin();
+    bool begin();
 
     /**
      * @brief Gets the current day of the month from synchronized time info.
