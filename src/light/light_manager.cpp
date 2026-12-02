@@ -3,7 +3,7 @@
 #include "../utils/date.h"
 #include <Arduino.h>
 
-#define INTERVAL 1 * 60UL * 1000UL
+#define INTERVAL 3 * 60UL * 1000UL
 
 namespace
 {

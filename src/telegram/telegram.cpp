@@ -18,7 +18,7 @@ namespace telegram
 {
     bool begin()
     {
-        client.setInsecure();
+        client.setCACert(TELEGRAM_CERTIFICATE_ROOT);
         return true;
     }
     bool send_message(const char *str)
