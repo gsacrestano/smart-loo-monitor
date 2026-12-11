@@ -1,0 +1,104 @@
+# .github/workflows/ci.yml
+name: Firmware CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Code Formatting (clang-format)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format
+
+      - name: Check C/C++ formatting in src/ and include/
+        run: |
+          if [ -d include ]; then
+            find src include -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.c" -o -name "*.hpp" \) \
+              | xargs clang-format --dry-run --Werror
+          else
+            find src -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.c" -o -name "*.hpp" \) \
+              | xargs clang-format --dry-run --Werror
+          fi
+
+  static-analysis:
+    name: Static Analysis (cppcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+
+      - name: Install PlatformIO and cppcheck
+        run: |
+          sudo apt-get update && sudo apt-get install -y cppcheck
+          pip install --upgrade pip platformio
+
+      - name: Run PlatformIO static check
+        run: pio check --environment upesy_wroom --fail-on-defect=high --fail-on-defect=medium
+
+  build:
+    name: Firmware Build (upesy_wroom)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+
+      - name: Install PlatformIO
+        run: pip install --upgrade pip platformio
+
+      - name: Build firmware
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: pio run --environment upesy_wroom
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: upesy-wroom-firmware-${{ github.sha }}
+          path: |
+            .pio/build/upesy_wroom/firmware.bin
+            .pio/build/upesy_wroom/partitions.bin
+            .pio/build/upesy_wroom/bootloader.bin
+          retention-days: 14
