@@ -12,7 +12,7 @@
  */
 struct stream_message
 {
-    String message;    ///< Message text content.
-    String sender;     ///< Sender display name.
-    bool valid = false; ///< True if the struct contains a valid received message.
+    String message;      ///< Message text content.
+    String sender;       ///< Sender display name.
+    bool valid = false;  ///< True if the struct contains a valid received message.
 };

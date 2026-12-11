@@ -1,18 +1,18 @@
-#include <WiFiManager.h>
-
 #include "network_handler.h"
+
+#include <WiFiManager.h>
 
 namespace
 {
-    WiFiManager wifiManager;
+WiFiManager wifiManager;
 
 }
 
 namespace network_handler
 {
-    bool begin()
-    {
-        return wifiManager.autoConnect();
-    }
-
+bool begin()
+{
+    return wifiManager.autoConnect();
 }
+
+}  // namespace network_handler

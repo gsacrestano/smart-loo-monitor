@@ -9,9 +9,9 @@
 
 namespace network_handler
 {
-    /**
-     * @brief Connects to a saved Wi-Fi network or starts a portal to configure credentials.
-     * @return True if connected successfully to Wi-Fi, false otherwise.
-     */
-    bool begin();
+/**
+ * @brief Connects to a saved Wi-Fi network or starts a portal to configure credentials.
+ * @return True if connected successfully to Wi-Fi, false otherwise.
+ */
+bool begin();
 }  // namespace network_handler

@@ -7,13 +7,14 @@
 
 namespace app
 {
-    /**
-     * @brief Initializes system peripherals, network connection, sensors, and communication clients.
-     */
-    void begin();
+/**
+ * @brief Initializes system peripherals, network connection, sensors, and communication clients.
+ */
+void begin();
 
-    /**
-     * @brief Main execution loop that monitors sensor states, tracks elapsed time, and handles notifications.
-     */
-    void loop();
-} // namespace app
+/**
+ * @brief Main execution loop that monitors sensor states, tracks elapsed time, and handles
+ * notifications.
+ */
+void loop();
+}  // namespace app
