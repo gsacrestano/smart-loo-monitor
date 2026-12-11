@@ -21,7 +21,8 @@ void begin()
     light_sensor::begin();
     lastday = date::get_day_of_the_month();
     int time = light_manager_repository::get_time();
-    if (time != -1){
+    if (time != -1)
+    {
         time_opened = time;
         Serial.print("\nLight Manager started\n");
     }
