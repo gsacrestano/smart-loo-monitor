@@ -10,7 +10,7 @@
 namespace light_manager
 {
     /**
-     * @brief Initializes the light sensor, date synchronization, and initial day marker.
+     * @brief Initializes the light sensor, day marker, and persistent elapsed time from NVS.
      */
     void begin();
 
@@ -28,9 +28,8 @@ namespace light_manager
 
     /**
      * @brief Retrieves the total accumulated time the light has been open in minutes.
-     * @param[in] reset If true, resets the accumulated time counter to zero.
+     * @param[in] reset If true, resets the accumulated time counter and NVS value to zero.
      * @return Total elapsed time in minutes.
      */
     unsigned long manage_time_opened(bool reset);
-
 } // namespace light_manager

@@ -27,7 +27,7 @@ namespace light_manager_repository
         if (!prefs.begin(NAMESPACE, false))
             return -1;
         prefs.putInt(KEY_VALUE, value);
-        int val = prefs.getUInt(KEY_VALUE);
+        int val = prefs.getInt(KEY_VALUE);
         prefs.end();
         return val;
     }
@@ -38,7 +38,7 @@ namespace light_manager_repository
             begin();
         if (!prefs.begin(NAMESPACE, true))
             return -1;
-        int val = prefs.getUInt(KEY_VALUE);
+        int val = prefs.getInt(KEY_VALUE);
         prefs.end();
         return val;
     }
