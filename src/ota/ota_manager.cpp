@@ -53,7 +53,7 @@ bool download_manifest(String& version, String& firmwareUrl, String& expectedSha
     WiFiClientSecure tls;
     tls.setCACert(ROOT_CA);
     HTTPClient http;
-    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
     http.setTimeout(15000);
 
     if (!http.begin(tls, MANIFEST_URL))
@@ -109,7 +109,7 @@ bool install_firmware(const String& firmwareUrl, const String& expectedSha)
     WiFiClientSecure tls;
     tls.setCACert(ROOT_CA);
     HTTPClient http;
-    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
     http.setTimeout(30000);
 
     if (!http.begin(tls, firmwareUrl))
