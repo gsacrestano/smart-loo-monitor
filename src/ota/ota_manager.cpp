@@ -238,9 +238,10 @@ void loop()
         return;
     }
 
-    if (version == FIRMWARE_VERSION)
+    if (!is_newer_version(version, FIRMWARE_VERSION))
     {
-        Serial.printf("[OTA] Firmware is up to date (%s)\n", FIRMWARE_VERSION);
+        Serial.printf("[OTA] No newer firmware available (running %s, latest %s)\\n",
+                      FIRMWARE_VERSION, version.c_str());
         return;
     }
 
