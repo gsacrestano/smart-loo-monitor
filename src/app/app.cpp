@@ -5,6 +5,7 @@
 #include "event_handler.h"
 #include "light/light_manager.h"
 #include "network/network_handler.h"
+#include "ota/ota_manager.h"
 #include "telegram/telegram.h"
 
 namespace app
@@ -12,6 +13,7 @@ namespace app
 void begin()
 {
     network_handler::begin();
+    ota::begin();
     telegram::begin();
     light_manager::begin();
     Serial.print("\nApp started\n");
@@ -19,6 +21,8 @@ void begin()
 
 void loop()
 {
+    ota::loop();
+
     // mqtt_client::loop();
 
     if (telegram::should_check_messages())
