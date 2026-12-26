@@ -40,6 +40,9 @@ jobs:
           printf '%s' "{\"version\":\"$VERSION\",\"firmware_url\":\"https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/firmware.bin\",\"sha256\":\"$SHA256\"}" > firmware/manifest.json
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
