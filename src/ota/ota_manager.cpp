@@ -8,9 +8,11 @@
 #include <WiFiClientSecure.h>
 #include <mbedtls/sha256.h>
 
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <strings.h>
-#include <cstdio>
 
 #ifndef FIRMWARE_VERSION
 #define FIRMWARE_VERSION "0.0.0"
@@ -79,29 +81,81 @@ bool download_manifest(String& version, String& firmwareUrl, String& expectedSha
     version = document["version"] | "";
     firmwareUrl = document["firmware_url"] | "";
     expectedSha = document["sha256"] | "";
-    if (version.isEmpty() || firmwareUrl.isEmpty() || expectedSha.length() != 64 ||
-        !firmwareUrl.startsWith("https://github.com/"))
+    if (version.isEmpty() || firmwareUrl.isEmpty() || !is_sha256(expectedSha) ||
+        !firmwareUrl.startsWith(
+            "https://github.com/gsacrestano/smart-loo-monitor/releases/download/"))
         return false;
 
     return true;
 }
 
-bool is_newer_version(const String& candidate, const char* current)
+bool is_sha256(const String& value)
 {
-    unsigned int candidateMajor = 0, candidateMinor = 0, candidatePatch = 0;
-    unsigned int currentMajor = 0, currentMinor = 0, currentPatch = 0;
-    char extra = 0;
-
-    if (sscanf(candidate.c_str(), "%u.%u.%u%c", &candidateMajor, &candidateMinor,
-               &candidatePatch, &extra) < 3 ||
-        sscanf(current, "%u.%u.%u%c", &currentMajor, &currentMinor, &currentPatch, &extra) < 3)
+    if (value.length() != 64)
         return false;
 
-    if (candidateMajor != currentMajor)
-        return candidateMajor > currentMajor;
-    if (candidateMinor != currentMinor)
-        return candidateMinor > currentMinor;
-    return candidatePatch > currentPatch;
+    for (size_t i = 0; i < value.length(); ++i)
+    {
+        if (!isxdigit(static_cast<unsigned char>(value[i])))
+            return false;
+    }
+    return true;
+}
+
+bool parse_version(const char* version, uint32_t (&parts)[3])
+{
+    if (version == nullptr || *version == '\0')
+        return false;
+
+    const char* cursor = version;
+    for (size_t i = 0; i < 3; ++i)
+    {
+        if (!isdigit(static_cast<unsigned char>(*cursor)))
+            return false;
+
+        const char* start = cursor;
+        uint32_t value = 0;
+        while (isdigit(static_cast<unsigned char>(*cursor)))
+        {
+            const uint32_t digit = static_cast<uint32_t>(*cursor - '0');
+            if (value > (UINT32_MAX - digit) / 10)
+                return false;
+            value = value * 10 + digit;
+            ++cursor;
+        }
+
+        if (cursor - start > 1 && *start == '0')
+            return false;
+        parts[i] = value;
+
+        if (i < 2)
+        {
+            if (*cursor != '.')
+                return false;
+            ++cursor;
+        }
+        else if (*cursor != '\0')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool is_newer_version(const String& candidate, const char* current)
+{
+    uint32_t candidateParts[3];
+    uint32_t currentParts[3];
+    if (!parse_version(candidate.c_str(), candidateParts) ||
+        !parse_version(current, currentParts))
+        return false;
+
+    for (size_t i = 0; i < 3; ++i)
+    {
+        if (candidateParts[i] != currentParts[i])
+            return candidateParts[i] > currentParts[i];
+    }
+    return false;
 }
 
 bool install_firmware(const String& firmwareUrl, const String& expectedSha)
