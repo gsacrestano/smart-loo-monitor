@@ -1,7 +1,9 @@
 name: OTA Firmware Release
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Firmware CI"]
+    types: [completed]
     branches: [main]
 
 permissions:
@@ -13,11 +15,14 @@ concurrency:
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     name: Build and publish OTA firmware
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout tested commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -49,5 +54,5 @@ jobs:
             .pio/build/upesy_wroom/firmware.bin \
             .pio/build/upesy_wroom/manifest.json \
             --title "Firmware ${{ steps.manifest.outputs.version }}" \
-            --notes "Automatic OTA firmware release from commit ${{ github.sha }}." \
+            --notes "Automatic OTA firmware release from tested commit ${{ github.event.workflow_run.head_sha }}." \
             --latest
