@@ -1,6 +1,7 @@
 #include "network_handler.h"
 
 #include <Preferences.h>
+#include <WiFi.h>
 #include <WiFiManager.h>
 
 namespace
@@ -43,6 +44,23 @@ bool credentials_configured()
 {
     return !storedBotToken.isEmpty() && !storedChatId.isEmpty();
 }
+
+String setup_ap_suffix()
+{
+    String suffix = WiFi.macAddress();
+    suffix.replace(":", "");
+    return suffix.substring(suffix.length() - 6);
+}
+
+String setup_ap_name()
+{
+    return "Smart-Loo-" + setup_ap_suffix();
+}
+
+String setup_ap_password()
+{
+    return "Loo-" + setup_ap_suffix();
+}
 }  // namespace
 
 namespace network_handler
@@ -58,7 +76,12 @@ bool begin()
     wifiManager.addParameter(&botTokenParam);
     wifiManager.addParameter(&chatIdParam);
 
-    const bool connected = wifiManager.autoConnect("Smart-Loo-Monitor");
+    const String apName = setup_ap_name();
+    const String apPassword = setup_ap_password();
+    Serial.printf("[Setup] Wi-Fi portal: SSID %s, password %s\n", apName.c_str(),
+                  apPassword.c_str());
+
+    const bool connected = wifiManager.autoConnect(apName.c_str(), apPassword.c_str());
     if (!connected)
         return false;
 
@@ -70,7 +93,7 @@ bool begin()
     if (!credentials_configured())
     {
         Serial.println("[Setup] Telegram credentials missing; opening setup portal");
-        if (!wifiManager.startConfigPortal("Smart-Loo-Monitor-Setup"))
+        if (!wifiManager.startConfigPortal(apName.c_str(), apPassword.c_str()))
             return false;
 
         save_telegram_settings(botTokenParam.getValue(), chatIdParam.getValue());
