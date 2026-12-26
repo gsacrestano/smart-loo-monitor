@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_system.h>
 #include <WiFiManager.h>
 
 namespace
@@ -59,7 +60,10 @@ String setup_ap_name()
 
 String setup_ap_password()
 {
-    return "Loo-" + setup_ap_suffix();
+    char randomPart[9] = {};
+    snprintf(randomPart, sizeof(randomPart), "%08lx",
+             static_cast<unsigned long>(esp_random()));
+    return String("Loo-") + randomPart;
 }
 }  // namespace
 
