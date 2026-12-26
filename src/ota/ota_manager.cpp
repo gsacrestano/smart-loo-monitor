@@ -10,6 +10,7 @@
 
 #include <cstring>
 #include <strings.h>
+#include <cstdio>
 
 #ifndef FIRMWARE_VERSION
 #define FIRMWARE_VERSION "0.0.0"
@@ -85,6 +86,24 @@ bool download_manifest(String& version, String& firmwareUrl, String& expectedSha
     return true;
 }
 
+bool is_newer_version(const String& candidate, const char* current)
+{
+    unsigned int candidateMajor = 0, candidateMinor = 0, candidatePatch = 0;
+    unsigned int currentMajor = 0, currentMinor = 0, currentPatch = 0;
+    char extra = 0;
+
+    if (sscanf(candidate.c_str(), "%u.%u.%u%c", &candidateMajor, &candidateMinor,
+               &candidatePatch, &extra) < 3 ||
+        sscanf(current, "%u.%u.%u%c", &currentMajor, &currentMinor, &currentPatch, &extra) < 3)
+        return false;
+
+    if (candidateMajor != currentMajor)
+        return candidateMajor > currentMajor;
+    if (candidateMinor != currentMinor)
+        return candidateMinor > currentMinor;
+    return candidatePatch > currentPatch;
+}
+
 bool install_firmware(const String& firmwareUrl, const String& expectedSha)
 {
     WiFiClientSecure tls;
@@ -126,12 +145,18 @@ bool install_firmware(const String& firmwareUrl, const String& expectedSha)
     uint8_t buffer[BUFFER_SIZE];
     size_t written = 0;
     bool ok = true;
+    unsigned long lastDataAt = millis();
 
     while (http.connected() && written < static_cast<size_t>(length))
     {
         const size_t available = stream->available();
         if (available == 0)
         {
+            if (millis() - lastDataAt > 30000UL)
+            {
+                ok = false;
+                break;
+            }
             delay(1);
             continue;
         }
@@ -151,9 +176,10 @@ bool install_firmware(const String& firmwareUrl, const String& expectedSha)
             break;
         }
         written += static_cast<size_t>(received);
+        lastDataAt = millis();
     }
 
-    unsigned char digest[32];
+    unsigned char digest[32] = {};
     if (mbedtls_sha256_finish_ret(&sha, digest) != 0)
         ok = false;
     mbedtls_sha256_free(&sha);
