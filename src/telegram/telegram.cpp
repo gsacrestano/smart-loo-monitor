@@ -1,9 +1,8 @@
 #include "telegram.h"
 
-#include <memory>
-
 #include <UniversalTelegramBot.h>
 #include <WiFiClientSecure.h>
+#include <memory>
 
 #include "../network/network_handler.h"
 
