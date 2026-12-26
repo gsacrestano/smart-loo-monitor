@@ -6,7 +6,6 @@
 #include <WiFiClientSecure.h>
 
 #include "../network/network_handler.h"
-#include "../utils/date.h"
 
 #define INTERVAL 0.5 * 6UL * 1000UL
 
@@ -28,9 +27,6 @@ bool begin()
         Serial.println("[Telegram] Credentials are not configured");
         return false;
     }
-
-    if (!date::begin())
-        return false;
 
     client.setCACert(TELEGRAM_CERTIFICATE_ROOT);
     bot = std::make_unique<UniversalTelegramBot>(token, client);
