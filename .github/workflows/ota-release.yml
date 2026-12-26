@@ -7,6 +7,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -16,43 +17,39 @@ concurrency:
 jobs:
   release:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    name: Build and publish OTA firmware
+    name: Publish tested OTA firmware
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout tested commit
-        uses: actions/checkout@v4
+      - name: Download firmware artifact from successful CI run
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install PlatformIO
-        run: pip install --upgrade pip platformio
-
-      - name: Build firmware
-        env:
-          FIRMWARE_VERSION: 1.0.${{ github.run_number }}
-        run: pio run --environment upesy_wroom
+          name: upesy-wroom-firmware-${{ github.event.workflow_run.head_sha }}
+          path: firmware
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
       - name: Generate OTA manifest
         id: manifest
+        env:
+          VERSION: 1.0.${{ github.event.workflow_run.run_number }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ota-${{ github.event.workflow_run.run_number }}
         run: |
-          cd .pio/build/upesy_wroom
-          SHA256="$(sha256sum firmware.bin | awk '{print $1}')"
-          VERSION="1.0.${{ github.run_number }}"
-          printf '{"version":"%s","firmware_url":"https://github.com/${{ github.repository }}/releases/download/ota-%s/firmware.bin","sha256":"%s"}\n' "$VERSION" "${{ github.run_number }}" "$SHA256" > manifest.json
+          SHA256="$(sha256sum firmware/firmware.bin | awk '{print $1}')"
+          printf '{"version":"%s","firmware_url":"https://github.com/%s/releases/download/%s/firmware.bin","sha256":"%s"}\\n' "$VERSION" "$REPOSITORY" "$RELEASE_TAG" "$SHA256" > firmware/manifest.json
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ota-${{ github.event.workflow_run.run_number }}
+          VERSION: 1.0.${{ github.event.workflow_run.run_number }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gh release create "ota-${{ github.run_number }}" \
-            .pio/build/upesy_wroom/firmware.bin \
-            .pio/build/upesy_wroom/manifest.json \
-            --title "Firmware ${{ steps.manifest.outputs.version }}" \
-            --notes "Automatic OTA firmware release from tested commit ${{ github.event.workflow_run.head_sha }}." \
+          gh release create "$RELEASE_TAG" \\
+            firmware/firmware.bin \\
+            firmware/manifest.json \\
+            --title "Firmware $VERSION" \\
+            --notes "Automatic OTA firmware release from tested commit $COMMIT_SHA." \\
             --latest
