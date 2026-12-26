@@ -10,8 +10,8 @@
 namespace telegram
 {
 /**
- * @brief Initializes the TLS client for Telegram bot communication in insecure mode.
- * @return Always true.
+ * @brief Initializes the TLS client and Telegram bot using credentials stored in NVS.
+ * @return True when Telegram is ready, false when initialization fails.
  */
 bool begin();
 

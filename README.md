@@ -28,84 +28,29 @@ In addition to serving its primary practical function, this project serves as an
 
 ## Setup & Configuration
 
-This project is configured for building with **PlatformIO**.
+The project is built with PlatformIO. Telegram credentials are **not compiled into the firmware**.
 
-### 1. Environment Variables
+### First boot and Telegram configuration
 
-To prevent committing sensitive authorization keys to source control, the project expects Telegram credentials to be injected during compilation using build flags.
+1. Flash the OTA-capable firmware once over USB.
+2. On first boot, connect to the Wi-Fi setup access point. Its SSID and one-time password are printed to the serial monitor at 115200 baud.
+3. Open the captive portal and configure the Wi-Fi network, Telegram Bot Token (from Telegram's `@BotFather`), and Telegram Chat ID.
+4. The Telegram fields are left blank on later visits by default; leave them blank to keep the values already saved on the ESP32.
+5. The bot token and chat ID are stored in the ESP32 NVS and loaded at runtime. They are not embedded in firmware binaries or GitHub Releases.
 
-Define the following environment variables on your host system:
+NVS storage keeps credentials on the device, but it is not encrypted at rest by default. Physical access to the ESP32/flash can still expose locally stored values unless ESP32 flash encryption and secure boot are configured.
 
-- `BOT_TOKEN`: The API key provided by Telegram's `@BotFather`.
-- `CHAT_ID`: The unique target user or channel ID for receiving alerts.
+### GitHub Actions
 
-### 2. PlatformIO Configuration (`platformio.ini`)
-
-Ensure your `platformio.ini` file includes the corresponding `build_flags` mapping to system environment variables:
-
-```ini
-[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-monitor_speed = 115200
-
-build_flags = 
-    -D BOT_TOKEN=\"${sysenv.BOT_TOKEN}\"
-    -D CHAT_ID=\"${sysenv.CHAT_ID}\"
-```
-
----
+The firmware build no longer requires `BOT_TOKEN` or `CHAT_ID` repository secrets. On a successful push build to `main`, the release workflow publishes the exact firmware artifact produced by that CI run; it does not rebuild the commit.
 
 ## Code Overview & Architecture
 
-### Application Flow (`app.cpp`)
+### Application Flow
 
-The main routine manages the state machine for timing and alert dispatching:
+The application initializes Wi-Fi and the setup portal, synchronizes time through NTP, and then starts Telegram. Time synchronization and Telegram initialization are retried periodically if they are unavailable at boot. OTA checks run only after the device has a valid clock, which is required for HTTPS certificate validation.
 
-```cpp
-#include <Arduino.h>
-#include "app.h"
-#include "network/network_handler.h"
-#include "telegram/telegram.h"
-#include "light/light_manager.h"
-#include "event_handler.h"
-
-namespace app
-{
-    void begin()
-    {
-        network_handler::begin();
-        telegram::begin();
-        light_manager::begin();
-        Serial.print("\nApp started\n");
-    }
-
-    void loop()
-    {
-        // mqtt_client::loop();
-
-        if (telegram::should_check_messages())
-        {
-            stream_message msg = telegram::get_last_message();
-            if (msg.valid)
-                event_handler::handle_event(msg.message.c_str());
-        }
-
-        if (light_manager::should_send_alert())
-            telegram::send_message("Light is open from too long!");
-
-        if (light_manager::should_send_daily_recap())
-        {
-            char msg[256];
-            snprintf(msg, sizeof(msg), "Yesterday light have been on for: %ld minutes", light_manager::manage_time_opened(true));
-            telegram::send_message(msg);
-        }
-
-        delay(500);
-    }
-}
-```
+The OTA manager checks the release manifest over HTTPS, validates its version and SHA-256 metadata, streams the firmware to the inactive OTA partition, verifies the image digest, and restarts only after a successful verification.
 
 ### Protocol Usage: Telegram vs MQTT
 
@@ -117,3 +62,26 @@ namespace app
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+
+---
+
+## Over-the-Air (OTA) Updates
+
+After the OTA feature is merged into `main`, every successful firmware build published by the dedicated GitHub Actions workflow creates a GitHub Release from the exact artifact that passed CI. The ESP32 periodically checks the latest release over HTTPS (every six hours) and installs a newer firmware image without requiring a USB connection or inbound port forwarding.
+
+The update process:
+1. Downloads the release manifest from the public GitHub Releases endpoint.
+2. Downloads the firmware over HTTPS, following GitHub's release-asset redirect.
+3. Verifies the firmware SHA-256 digest while writing it to the inactive OTA app partition.
+4. Activates the new image and restarts the ESP32 only after the digest matches.
+
+The firmware uses the board's default OTA-capable partition table. Keep the compiled firmware smaller than the available OTA application partition. SHA-256 protects the downloaded image against corruption or tampering with the transfer, but the current bootloader configuration does not provide automatic rollback if a valid image later fails at runtime. Test firmware on hardware before relying on unattended updates.
+
+### First installation
+
+The OTA-capable firmware must be flashed once over USB (or by the existing physical flashing method). After that initial installation, later releases can be installed remotely whenever the device is online.
+
+### Release and first OTA activation
+
+After the OTA-capable firmware has been flashed once over USB and Telegram credentials have been provisioned, the ESP32 checks for a newer release every six hours. A successful push to `main` passes the existing CI workflow first; only then does the release workflow build and publish the tested commit. No inbound firewall or router port needs to be opened.

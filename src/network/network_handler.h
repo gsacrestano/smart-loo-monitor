@@ -5,13 +5,19 @@
 
 #pragma once
 
-#include <cstddef>
+#include <Arduino.h>
 
 namespace network_handler
 {
 /**
- * @brief Connects to a saved Wi-Fi network or starts a portal to configure credentials.
- * @return True if connected successfully to Wi-Fi, false otherwise.
+ * @brief Connects to Wi-Fi and provisions Telegram credentials through the setup portal.
+ * @return True when Wi-Fi and Telegram credentials are configured.
  */
 bool begin();
+
+/** @brief Returns the Telegram bot token loaded from NVS. */
+String telegram_bot_token();
+
+/** @brief Returns the Telegram destination chat ID loaded from NVS. */
+String telegram_chat_id();
 }  // namespace network_handler
