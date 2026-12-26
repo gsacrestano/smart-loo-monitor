@@ -2,8 +2,8 @@
 
 #include <Preferences.h>
 #include <WiFi.h>
-#include <esp_system.h>
 #include <WiFiManager.h>
+#include <esp_system.h>
 
 namespace
 {
@@ -13,6 +13,7 @@ Preferences preferences;
 constexpr char SETTINGS_NAMESPACE[] = "smartloo";
 constexpr char BOT_TOKEN_KEY[] = "tg_token";
 constexpr char CHAT_ID_KEY[] = "tg_chat";
+constexpr char BOT_TOKEN_CUSTOM_HTML[] = "type='password' autocomplete='new-password'";
 
 String storedBotToken;
 String storedChatId;
@@ -61,8 +62,7 @@ String setup_ap_name()
 String setup_ap_password()
 {
     char randomPart[9] = {};
-    snprintf(randomPart, sizeof(randomPart), "%08lx",
-             static_cast<unsigned long>(esp_random()));
+    snprintf(randomPart, sizeof(randomPart), "%08lx", static_cast<unsigned long>(esp_random()));
     return String("Loo-") + randomPart;
 }
 }  // namespace
@@ -71,11 +71,9 @@ namespace network_handler
 {
 bool begin()
 {
-    WiFiManagerParameter botTokenParam(
-        "tg_token", "Telegram Bot Token (leave blank to keep saved)", "", 128,
-        "type='password' autocomplete='new-password'");
-    WiFiManagerParameter chatIdParam(
-        "tg_chat", "Telegram Chat ID (leave blank to keep saved)", "", 32);
+    WiFiManagerParameter botTokenParam("tg_token", "Telegram Bot Token", "", 128,
+                                       BOT_TOKEN_CUSTOM_HTML);
+    WiFiManagerParameter chatIdParam("tg_chat", "Telegram Chat ID", "", 32);
 
     wifiManager.addParameter(&botTokenParam);
     wifiManager.addParameter(&chatIdParam);
