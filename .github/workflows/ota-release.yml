@@ -29,8 +29,6 @@ jobs:
 
       - name: Build firmware
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
           FIRMWARE_VERSION: 1.0.${{ github.run_number }}
         run: pio run --environment upesy_wroom
 
