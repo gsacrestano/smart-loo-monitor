@@ -117,3 +117,30 @@ namespace app
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+
+---
+
+## Over-the-Air (OTA) Updates
+
+After the OTA feature is merged into `main`, every successful firmware build published by the dedicated GitHub Actions workflow creates a GitHub Release. The ESP32 periodically checks the latest release over HTTPS (every six hours) and installs a newer firmware image without requiring a USB connection or inbound port forwarding.
+
+The update process:
+1. Downloads the release manifest from the public GitHub Releases endpoint.
+2. Downloads the firmware over HTTPS, following GitHub's release-asset redirect.
+3. Verifies the firmware SHA-256 digest while writing it to the inactive OTA app partition.
+4. Activates the new image and restarts the ESP32 only after the digest matches.
+
+The firmware uses the board's default OTA-capable partition table. Keep the compiled firmware smaller than the available OTA application partition.
+
+### First installation
+
+The OTA-capable firmware must be flashed once over USB (or by the existing physical flashing method). After that initial installation, later releases can be installed remotely whenever the device is online.
+
+### GitHub Actions secrets
+
+The `OTA Firmware Release` workflow uses the same repository secrets as the existing CI workflow:
+- `BOT_TOKEN`
+- `CHAT_ID`
+
+A successful push to `main` creates a versioned release and makes it available to connected devices. No inbound firewall or router port needs to be opened.
