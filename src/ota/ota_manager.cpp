@@ -9,6 +9,7 @@
 #include <mbedtls/sha256.h>
 
 #include <cstring>
+#include <strings.h>
 
 #ifndef FIRMWARE_VERSION
 #define FIRMWARE_VERSION "0.0.0"
