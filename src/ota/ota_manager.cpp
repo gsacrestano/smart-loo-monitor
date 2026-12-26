@@ -50,6 +50,8 @@ MrY=
 -----END CERTIFICATE-----
 )PEM";
 
+bool is_sha256(const String& value);
+
 bool download_manifest(String& version, String& firmwareUrl, String& expectedSha)
 {
     WiFiClientSecure tls;
@@ -292,14 +294,15 @@ void loop()
         return;
     }
 
-    if (!is_newer_version(version, FIRMWARE_VERSION))
+    const char* currentVersion = FIRMWARE_VERSION[0] == '\0' ? "0.0.0" : FIRMWARE_VERSION;
+    if (!is_newer_version(version, currentVersion))
     {
-        Serial.printf("[OTA] No newer firmware available (running %s, latest %s)\\n",
-                      FIRMWARE_VERSION, version.c_str());
+        Serial.printf("[OTA] No newer firmware available (running %s, latest %s)\n",
+                      currentVersion, version.c_str());
         return;
     }
 
-    Serial.printf("[OTA] Updating %s -> %s\n", FIRMWARE_VERSION, version.c_str());
+    Serial.printf("[OTA] Updating %s -> %s\n", currentVersion, version.c_str());
     install_firmware(firmwareUrl, expectedSha);
 }
 }  // namespace ota
