@@ -1,18 +1,91 @@
 #include "network_handler.h"
 
+#include <Preferences.h>
 #include <WiFiManager.h>
 
 namespace
 {
 WiFiManager wifiManager;
+Preferences preferences;
 
+constexpr char SETTINGS_NAMESPACE[] = "smartloo";
+constexpr char BOT_TOKEN_KEY[] = "tg_token";
+constexpr char CHAT_ID_KEY[] = "tg_chat";
+
+String storedBotToken;
+String storedChatId;
+
+void load_telegram_settings()
+{
+    preferences.begin(SETTINGS_NAMESPACE, true);
+    storedBotToken = preferences.getString(BOT_TOKEN_KEY, "");
+    storedChatId = preferences.getString(CHAT_ID_KEY, "");
+    preferences.end();
 }
+
+void save_telegram_settings(const char* token, const char* chatId)
+{
+    preferences.begin(SETTINGS_NAMESPACE, false);
+    if (token != nullptr && token[0] != '\0')
+    {
+        preferences.putString(BOT_TOKEN_KEY, token);
+        storedBotToken = token;
+    }
+    if (chatId != nullptr && chatId[0] != '\0')
+    {
+        preferences.putString(CHAT_ID_KEY, chatId);
+        storedChatId = chatId;
+    }
+    preferences.end();
+}
+
+bool credentials_configured()
+{
+    return !storedBotToken.isEmpty() && !storedChatId.isEmpty();
+}
+}  // namespace
 
 namespace network_handler
 {
 bool begin()
 {
-    return wifiManager.autoConnect();
+    WiFiManagerParameter botTokenParam(
+        "tg_token", "Telegram Bot Token (leave blank to keep saved)", "", 128,
+        "type='password' autocomplete='new-password'");
+    WiFiManagerParameter chatIdParam(
+        "tg_chat", "Telegram Chat ID (leave blank to keep saved)", "", 32);
+
+    wifiManager.addParameter(&botTokenParam);
+    wifiManager.addParameter(&chatIdParam);
+
+    const bool connected = wifiManager.autoConnect("Smart-Loo-Monitor");
+    if (!connected)
+        return false;
+
+    load_telegram_settings();
+    save_telegram_settings(botTokenParam.getValue(), chatIdParam.getValue());
+
+    // Existing devices have Wi-Fi settings but no NVS Telegram credentials yet.
+    // Open the setup portal once so the owner can provision the bot without reflashing.
+    if (!credentials_configured())
+    {
+        Serial.println("[Setup] Telegram credentials missing; opening setup portal");
+        if (!wifiManager.startConfigPortal("Smart-Loo-Monitor-Setup"))
+            return false;
+
+        save_telegram_settings(botTokenParam.getValue(), chatIdParam.getValue());
+    }
+
+    return credentials_configured();
 }
 
+String telegram_bot_token()
+{
+    return storedBotToken;
+}
+
+String telegram_chat_id()
+{
+    return storedChatId;
+}
 }  // namespace network_handler
