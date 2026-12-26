@@ -298,8 +298,7 @@ void loop()
     const char* currentVersion = FIRMWARE_VERSION[0] == '\0' ? "0.0.0" : FIRMWARE_VERSION;
     if (!is_newer_version(version, currentVersion))
     {
-        Serial.printf("[OTA] No newer firmware available (running %s, latest %s)\n",
-                      currentVersion, version.c_str());
+        Serial.printf("[OTA] Current %s; latest %s\n", currentVersion, version.c_str());
         return;
     }
 
