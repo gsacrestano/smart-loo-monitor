@@ -42,57 +42,15 @@ NVS storage keeps credentials on the device, but it is not encrypted at rest by 
 
 ### GitHub Actions
 
-The firmware build no longer requires `BOT_TOKEN` or `CHAT_ID` repository secrets. The OTA release workflow runs only after the `Firmware CI` workflow succeeds on a push to `main`.
+The firmware build no longer requires `BOT_TOKEN` or `CHAT_ID` repository secrets. On a successful push build to `main`, the release workflow publishes the exact firmware artifact produced by that CI run; it does not rebuild the commit.
 
 ## Code Overview & Architecture
 
-### Application Flow (`app.cpp`)
+### Application Flow
 
-The main routine manages the state machine for timing and alert dispatching:
+The application initializes Wi-Fi and the setup portal, synchronizes time through NTP, and then starts Telegram. Time synchronization and Telegram initialization are retried periodically if they are unavailable at boot. OTA checks run only after the device has a valid clock, which is required for HTTPS certificate validation.
 
-```cpp
-#include <Arduino.h>
-#include "app.h"
-#include "network/network_handler.h"
-#include "telegram/telegram.h"
-#include "light/light_manager.h"
-#include "event_handler.h"
-
-namespace app
-{
-    void begin()
-    {
-        network_handler::begin();
-        telegram::begin();
-        light_manager::begin();
-        Serial.print("\nApp started\n");
-    }
-
-    void loop()
-    {
-        // mqtt_client::loop();
-
-        if (telegram::should_check_messages())
-        {
-            stream_message msg = telegram::get_last_message();
-            if (msg.valid)
-                event_handler::handle_event(msg.message.c_str());
-        }
-
-        if (light_manager::should_send_alert())
-            telegram::send_message("Light is open from too long!");
-
-        if (light_manager::should_send_daily_recap())
-        {
-            char msg[256];
-            snprintf(msg, sizeof(msg), "Yesterday light have been on for: %ld minutes", light_manager::manage_time_opened(true));
-            telegram::send_message(msg);
-        }
-
-        delay(500);
-    }
-}
-```
+The OTA manager checks the release manifest over HTTPS, validates its version and SHA-256 metadata, streams the firmware to the inactive OTA partition, verifies the image digest, and restarts only after a successful verification.
 
 ### Protocol Usage: Telegram vs MQTT
 
@@ -110,7 +68,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Over-the-Air (OTA) Updates
 
-After the OTA feature is merged into `main`, every successful firmware build published by the dedicated GitHub Actions workflow creates a GitHub Release. The ESP32 periodically checks the latest release over HTTPS (every six hours) and installs a newer firmware image without requiring a USB connection or inbound port forwarding.
+After the OTA feature is merged into `main`, every successful firmware build published by the dedicated GitHub Actions workflow creates a GitHub Release from the exact artifact that passed CI. The ESP32 periodically checks the latest release over HTTPS (every six hours) and installs a newer firmware image without requiring a USB connection or inbound port forwarding.
 
 The update process:
 1. Downloads the release manifest from the public GitHub Releases endpoint.
