@@ -28,34 +28,21 @@ In addition to serving its primary practical function, this project serves as an
 
 ## Setup & Configuration
 
-This project is configured for building with **PlatformIO**.
+The project is built with PlatformIO. Telegram credentials are **not compiled into the firmware**.
 
-### 1. Environment Variables
+### First boot and Telegram configuration
 
-To prevent committing sensitive authorization keys to source control, the project expects Telegram credentials to be injected during compilation using build flags.
+1. Flash the OTA-capable firmware once over USB.
+2. On first boot, connect to the Wi-Fi setup access point. Its SSID and one-time password are printed to the serial monitor at 115200 baud.
+3. Open the captive portal and configure the Wi-Fi network, Telegram Bot Token (from Telegram's `@BotFather`), and Telegram Chat ID.
+4. The Telegram fields are left blank on later visits by default; leave them blank to keep the values already saved on the ESP32.
+5. The bot token and chat ID are stored in the ESP32 NVS and loaded at runtime. They are not embedded in firmware binaries or GitHub Releases.
 
-Define the following environment variables on your host system:
+NVS storage keeps credentials on the device, but it is not encrypted at rest by default. Physical access to the ESP32/flash can still expose locally stored values unless ESP32 flash encryption and secure boot are configured.
 
-- `BOT_TOKEN`: The API key provided by Telegram's `@BotFather`.
-- `CHAT_ID`: The unique target user or channel ID for receiving alerts.
+### GitHub Actions
 
-### 2. PlatformIO Configuration (`platformio.ini`)
-
-Ensure your `platformio.ini` file includes the corresponding `build_flags` mapping to system environment variables:
-
-```ini
-[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-monitor_speed = 115200
-
-build_flags = 
-    -D BOT_TOKEN=\"${sysenv.BOT_TOKEN}\"
-    -D CHAT_ID=\"${sysenv.CHAT_ID}\"
-```
-
----
+The firmware build no longer requires `BOT_TOKEN` or `CHAT_ID` repository secrets. The OTA release workflow runs only after the `Firmware CI` workflow succeeds on a push to `main`.
 
 ## Code Overview & Architecture
 
@@ -137,10 +124,6 @@ The firmware uses the board's default OTA-capable partition table. Keep the comp
 
 The OTA-capable firmware must be flashed once over USB (or by the existing physical flashing method). After that initial installation, later releases can be installed remotely whenever the device is online.
 
-### GitHub Actions secrets
+### Release and first OTA activation
 
-The `OTA Firmware Release` workflow uses the same repository secrets as the existing CI workflow:
-- `BOT_TOKEN`
-- `CHAT_ID`
-
-A successful push to `main` creates a versioned release and makes it available to connected devices. No inbound firewall or router port needs to be opened.
+After the OTA-capable firmware has been flashed once over USB and Telegram credentials have been provisioned, the ESP32 checks for a newer release every six hours. A successful push to `main` passes the existing CI workflow first; only then does the release workflow build and publish the tested commit. No inbound firewall or router port needs to be opened.
