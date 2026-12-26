@@ -76,7 +76,7 @@ The update process:
 3. Verifies the firmware SHA-256 digest while writing it to the inactive OTA app partition.
 4. Activates the new image and restarts the ESP32 only after the digest matches.
 
-The firmware uses the board's default OTA-capable partition table. Keep the compiled firmware smaller than the available OTA application partition.
+The firmware uses the board's default OTA-capable partition table. Keep the compiled firmware smaller than the available OTA application partition. SHA-256 protects the downloaded image against corruption or tampering with the transfer, but the current bootloader configuration does not provide automatic rollback if a valid image later fails at runtime. Test firmware on hardware before relying on unattended updates.
 
 ### First installation
 
