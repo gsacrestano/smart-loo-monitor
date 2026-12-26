@@ -148,8 +148,7 @@ bool is_newer_version(const String& candidate, const char* current)
 {
     uint32_t candidateParts[3];
     uint32_t currentParts[3];
-    if (!parse_version(candidate.c_str(), candidateParts) ||
-        !parse_version(current, currentParts))
+    if (!parse_version(candidate.c_str(), candidateParts) || !parse_version(current, currentParts))
         return false;
 
     for (size_t i = 0; i < 3; ++i)
@@ -243,7 +242,9 @@ bool install_firmware(const String& firmwareUrl, const String& expectedSha)
 
     char actualSha[65] = {};
     for (size_t i = 0; i < sizeof(digest); ++i)
+    {
         snprintf(actualSha + (i * 2), 3, "%02x", digest[i]);
+    }
 
     if (!ok || written != static_cast<size_t>(length) ||
         strcasecmp(actualSha, expectedSha.c_str()) != 0)
