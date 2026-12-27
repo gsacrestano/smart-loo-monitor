@@ -20,6 +20,9 @@ jobs:
     name: Publish tested OTA firmware
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Download firmware artifact from successful CI run
         uses: actions/download-artifact@v4
         with:
@@ -39,9 +42,6 @@ jobs:
           SHA256="$(sha256sum firmware/firmware.bin | awk '{print $1}')"
           printf '%s' "{\"version\":\"$VERSION\",\"firmware_url\":\"https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/firmware.bin\",\"sha256\":\"$SHA256\"}" > firmware/manifest.json
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Check out repository
-        uses: actions/checkout@v4
 
       - name: Publish GitHub Release
         env:
